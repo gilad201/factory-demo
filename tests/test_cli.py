@@ -54,6 +54,19 @@ def test_names_with_empty_name_exits_2(capsys):
     assert "empty" in capsys.readouterr().err
 
 
+@pytest.mark.parametrize("tip", ["-10", "-0.5"])
+def test_negative_tip_exits_2(capsys, tip):
+    with pytest.raises(SystemExit) as exc:
+        main(["100", "3", "--tip", tip])
+    assert exc.value.code == 2
+    assert "--tip must not be negative" in capsys.readouterr().err
+
+
+def test_zero_tip_is_allowed(capsys):
+    assert main(["90", "3", "--tip", "0"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["person 1: 30.00", "person 2: 30.00", "person 3: 30.00"]
+
+
 def test_names_do_not_change_json(capsys):
     assert main(["90", "3", "--names", "Ann,Bo,Cy", "--json"]) == 0
     out = capsys.readouterr().out
