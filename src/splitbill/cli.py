@@ -14,6 +14,8 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--json", action="store_true", help="print the shares as a JSON list of amounts")
     parser.add_argument("--names", help="comma-separated names, one per person, e.g. Ann,Bo,Cy")
     args = parser.parse_args(argv)
+    if args.tip < 0:
+        parser.error("--tip must not be negative")
     if args.names is not None:
         names = [name.strip() for name in args.names.split(",")]
         if len(names) != args.people:
