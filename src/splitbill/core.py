@@ -12,5 +12,5 @@ def split_bill(total_cents: int, people: int) -> list[int]:
     """Each person's share, in cents. The shares must add up to the total."""
     if people < 1:
         raise ValueError("at least one person pays")
-    share = total_cents // people
-    return [share] * people
+    share, extra = divmod(total_cents, people)
+    return [share + 1] * extra + [share] * (people - extra)
