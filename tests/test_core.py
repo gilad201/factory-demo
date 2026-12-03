@@ -7,6 +7,12 @@ def test_an_even_split():
     assert split_bill(9000, 3) == [3000, 3000, 3000]
 
 
+def test_an_uneven_split_gives_the_extra_cents_to_the_first_people():
+    assert split_bill(10000, 3) == [3334, 3333, 3333]
+    assert split_bill(1001, 4) == [251, 250, 250, 250]
+    assert split_bill(2, 3) == [1, 1, 0]
+
+
 def test_tip_is_added_and_rounded():
     assert with_tip(10000, 15) == 11500
     assert with_tip(999, 12.5) == 1124
