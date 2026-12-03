@@ -1,5 +1,7 @@
 import json
 
+import pytest
+
 from splitbill.cli import main
 
 
@@ -23,3 +25,36 @@ def test_json_applies_tip(capsys):
 def test_plain_output_unchanged_without_json(capsys):
     main(["100", "2", "--tip", "15"])
     assert capsys.readouterr().out.splitlines() == ["person 1: 57.50", "person 2: 57.50"]
+
+
+def test_names_label_each_share(capsys):
+    assert main(["100", "3", "--names", "Ann,Bo,Cy"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["Ann: 33.34", "Bo: 33.33", "Cy: 33.33"]
+
+
+def test_names_are_stripped(capsys):
+    main(["90", "3", "--names", "Ann, Bo ,Cy"])
+    assert capsys.readouterr().out.splitlines() == ["Ann: 30.00", "Bo: 30.00", "Cy: 30.00"]
+
+
+@pytest.mark.parametrize("names", ["Ann,Bo", "Ann,Bo,Cy,Di"])
+def test_names_count_mismatch_exits_2(capsys, names):
+    with pytest.raises(SystemExit) as exc:
+        main(["100", "3", "--names", names])
+    assert exc.value.code == 2
+    err = capsys.readouterr().err
+    expected_count = len(names.split(","))
+    assert f"--names gives {expected_count} names but PEOPLE is 3" in err
+
+
+def test_names_with_empty_name_exits_2(capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["90", "3", "--names", "Ann,,Cy"])
+    assert exc.value.code == 2
+    assert "empty" in capsys.readouterr().err
+
+
+def test_names_do_not_change_json(capsys):
+    assert main(["90", "3", "--names", "Ann,Bo,Cy", "--json"]) == 0
+    out = capsys.readouterr().out
+    assert json.loads(out) == [30.0, 30.0, 30.0]
