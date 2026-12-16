@@ -71,3 +71,36 @@ def test_names_do_not_change_json(capsys):
     assert main(["90", "3", "--names", "Ann,Bo,Cy", "--json"]) == 0
     out = capsys.readouterr().out
     assert json.loads(out) == [30.0, 30.0, 30.0]
+
+
+@pytest.mark.parametrize(
+    ("step", "share", "shown_step"),
+    [("0.05", "33.35", "0.05"), ("0.10", "33.40", "0.10"), ("1", "34.00", "1.00")],
+)
+def test_round_to_rounds_each_share_up_and_says_so(capsys, step, share, shown_step):
+    assert main(["100", "3", "--round-to", step]) == 0
+    assert capsys.readouterr().out.splitlines() == [
+        f"person 1: {share}",
+        f"person 2: {share}",
+        f"person 3: {share}",
+        f"shares rounded up to the nearest {shown_step}",
+    ]
+
+
+def test_round_to_says_nothing_when_no_share_changes(capsys):
+    assert main(["90", "3", "--round-to", "1"]) == 0
+    assert capsys.readouterr().out.splitlines() == ["person 1: 30.00", "person 2: 30.00", "person 3: 30.00"]
+
+
+def test_round_to_keeps_json_a_list_and_says_so_on_stderr(capsys):
+    assert main(["100", "3", "--round-to", "0.05", "--json"]) == 0
+    captured = capsys.readouterr()
+    assert json.loads(captured.out) == [33.35, 33.35, 33.35]
+    assert captured.err.splitlines() == ["shares rounded up to the nearest 0.05"]
+
+
+def test_round_to_other_step_exits_2(capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["100", "3", "--round-to", "0.25"])
+    assert exc.value.code == 2
+    assert "--round-to: invalid choice" in capsys.readouterr().err
